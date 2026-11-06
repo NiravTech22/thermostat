@@ -2,6 +2,9 @@
 
 An ESP32 thermostat that reads temperature with an NTC thermistor, flips a heater breaker switch with a servo, and shows its readings on a 360x360 round LCD.
 
+[Insert Completely Finished Product Here]
+
+
 ## Parts List
 
 | Qty | Part | Details | Notes |
