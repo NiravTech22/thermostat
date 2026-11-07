@@ -5,6 +5,14 @@ An ESP32 thermostat that reads temperature with an NTC thermistor, flips a heate
 [Insert Completely Finished Product Here]
 
 
+Some recent additions:
+- Adaptive RLS => Learns heating/cooling rates every 30 seconds and accelerates learning after sustained unexpected changes.
+- Parallel linear regression => Learns everyday thermal defaults using a three-day data half-life, saved across reboots.
+- Disturbance handling =>	Flags unexpected cooling/warming and pauses baseline learning for an hour to limit contamination from temporary disturbances.
+Diagnostics	Reports => both models and five-minute forecasts through Serial and authenticated /api/thermal.
+
+
+
 ## Parts List
 
 | Qty | Part | Details | Notes |
