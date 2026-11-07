@@ -10,7 +10,7 @@ namespace Board {
 constexpr int thermistor = 34;
 constexpr int servo = 18;
 constexpr int potentiometer = 32; // ADC1: works while Wi-Fi runs. NOT GPIO4.
-constexpr int backlight = 14;     // One definition; wire LCD BLK here.
+constexpr int backlight = 15;     // LCD BLK is wired here.
 constexpr int displayDC = 2;
 constexpr int displayCS = 5;
 constexpr int displaySCK = 19;

@@ -31,11 +31,11 @@ int main() {
   assert(servo.lastAngle==180 && moving);
   assert(fabsf(control.temperature-25.0f)<0.01f);
   assert(fabsf(control.target-26.3f)<0.01f);
-  assert(pinLevels[14]==LOW);
-  runFor(400);assert(pinLevels[14]==HIGH);
+  assert(pinLevels[15]==LOW);
+  runFor(400);assert(pinLevels[15]==HIGH);
   runFor(300);assert(!moving && !servo.attached());
   runFor(4200);assert(PokemonDisplay::awake());
-  runFor(100);assert(!PokemonDisplay::awake() && pinLevels[14]==LOW);
+  runFor(100);assert(!PokemonDisplay::awake() && pinLevels[15]==LOW);
   unsigned beforeTiles=tileWrites,beforeSamples=thermReads,beforePolls=server.polls;
   runFor(1000);
   assert(tileWrites==beforeTiles && thermReads>beforeSamples && server.polls>beforePolls);
@@ -43,7 +43,7 @@ int main() {
 
   // Real motion wakes promptly and enables only through Control::enable().
   fakePot=3500;runFor(60);
-  assert(PokemonDisplay::awake() && pinLevels[14]==HIGH && control.enabled);
+  assert(PokemonDisplay::awake() && pinLevels[15]==HIGH && control.enabled);
   assert(!control.commandedOn); // 30-second boot/restart lockout.
   assert(prefs.floatWrites==0); // Not writing flash on every ADC change.
   runFor(600);finishDisplay();snapshot("dial_wait.ppm");

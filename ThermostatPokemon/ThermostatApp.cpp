@@ -11,6 +11,7 @@
 #include "Control.h"
 #include "Dial.h"
 #include "PokemonDisplay.h"
+#include "ThermalLearning.h"
 
 namespace Thermostat {
 constexpr float VCC_MV=3300.0f, FIXED_R=10000.0f, NOMINAL_R=30000.0f;
@@ -18,12 +19,53 @@ constexpr float BETA=3950.0f, NOMINAL_K=298.15f;
 Servo servo;
 WebServer server(80);
 Preferences prefs;
+ThermalLearning thermal;
+bool thermalEverSaved=false;
+uint32_t thermalSavedUpdates=0,lastThermalSave=0,lastThermalSaveAttempt=0;
 Control control;
 Dial dial;
 String key;
 bool moving=false, savePending=false;
 uint32_t motionStart=0, lastSample=0, lastPotSample=0, lastDialActivity=0, lastTargetChange=0;
 float savedTarget=24.5f;
+
+void learnThermal() {
+  const uint32_t now=millis();
+  const bool valid=control.fault==Control::NONE && uint32_t(now-lastSample)<=2000;
+  if (thermal.observe(now,control.temperature,control.commandedOn,valid)) {
+    const auto s=thermal.adaptive.status(now);
+    const auto b=thermal.baseline.status();
+    Serial.printf("THERMAL t=%.2f duty=%.2f residual=%.3f rls_ready=%d change=%d baseline_ready=%d baseline_hours=%.2f\n",
+      s.temperatureC,s.duty,s.residualC,s.ready,(int)s.change,b.ready,b.acceptedHours);
+  }
+}
+
+void loadThermal() {
+  ThermalBaseline::Snapshot saved{};
+  if (prefs.getBytesLength("thermal_v1")==sizeof(saved) &&
+      prefs.getBytes("thermal_v1",&saved,sizeof(saved))==sizeof(saved) && thermal.restore(saved)) {
+    thermalEverSaved=true;
+    thermalSavedUpdates=thermal.baseline.status().updates;
+    Serial.println("Thermal defaults restored. Adaptive model will verify against fresh readings.");
+  }
+  lastThermalSave=millis();
+}
+
+void saveThermalIfDue() {
+  const uint32_t now=millis();
+  const auto b=thermal.baseline.status();
+  // First checkpoint after 120 accepted intervals, then at most once per six hours.
+  // Never write during servo travel; failed writes retry no faster than once/minute.
+  if (moving || b.updates==thermalSavedUpdates || b.updates<120 ||
+      (thermalEverSaved && uint32_t(now-lastThermalSave)<21600000U) ||
+      uint32_t(now-lastThermalSaveAttempt)<60000U) return;
+  lastThermalSaveAttempt=now;
+  const auto saved=thermal.baseline.snapshot();
+  if (prefs.putBytes("thermal_v1",&saved,sizeof(saved))!=sizeof(saved)) {
+    Serial.println("Thermal defaults could not be saved; learning continues in RAM."); return;
+  }
+  thermalSavedUpdates=b.updates; thermalEverSaved=true; lastThermalSave=now;
+}
 
 float readTemperatureC() {
   uint32_t sum=0;
@@ -50,12 +92,14 @@ void moveSwitch(bool on) {
     control.fault=Control::ACTUATOR;
     control.enabled=false;
     moving=false;
+    learnThermal();
     Serial.println("Servo attach failed. Physically turn heater OFF.");
     return;
   }
   servo.write(on ? Board::angleOn : Board::angleOff);
   motionStart=millis(); moving=true;
   control.committed(on,motionStart);
+  learnThermal(); // Integrate previous command up to this timestamp, then record new command.
   Serial.printf("Switch command: %s (physical position unverified)\n",on ? "ON" : "OFF");
 }
 
@@ -71,6 +115,7 @@ void serviceServoAndSensor() {
   }
   if (uint32_t(now-lastSample)>=Board::sampleMs) {
     control.sample(readTemperatureC()); lastSample=millis();
+    learnThermal();
   }
   regulate();
 }
@@ -84,6 +129,44 @@ const char *faultName() {
   }
 }
 
+String thermalJson() {
+  const uint32_t now=millis();
+  const auto r=thermal.adaptive.status(now);
+  const auto b=thermal.baseline.status();
+  const bool valid=control.fault==Control::NONE && uint32_t(now-lastSample)<=2000 && std::isfinite(control.temperature);
+  auto number=[](double value,int digits=4) -> String {
+    return std::isfinite(value) ? String((float)value,digits) : String("null");
+  };
+  const char *change=r.change==ThermalRLS::Change::UnexpectedCooling ? "unexpected_cooling" :
+    r.change==ThermalRLS::Change::UnexpectedWarming ? "unexpected_warming" : "none";
+  String json="{\"advisoryOnly\":true,\"heaterInput\":\"commanded_unverified\",\"rls\":{\"ready\":";
+  json+=String(r.ready && valid ? "true":"false");
+  json+=",\"fresh\":"+String(r.fresh && valid ? "true":"false");
+  json+=",\"updates\":"+String(r.updates);
+  json+=",\"adapting\":"+String(r.adapting ? "true":"false");
+  json+=",\"change\":\""+String(change)+"\"";
+  json+=",\"lossPerMinute\":"+number(r.lossPerMinute);
+  json+=",\"heatCPerMinute\":"+number(r.heatCPerMinute);
+  json+=",\"driftCPerMinuteAt22C\":"+number(r.driftCPerMinute);
+  json+=",\"residualC\":"+number(r.residualC);
+  json+=",\"lastIntervalDuty\":"+number(r.duty);
+  json+=",\"lambda\":"+number(r.lambda);
+  json+=",\"forecast5MinHeaterOffC\":"+number(valid ? thermal.adaptive.predictC(now,control.temperature,false):NAN);
+  json+=",\"forecast5MinHeaterOnC\":"+number(valid ? thermal.adaptive.predictC(now,control.temperature,true):NAN)+"}";
+  json+=",\"baseline\":{\"ready\":"+String(b.ready ? "true":"false");
+  json+=",\"updates\":"+String(b.updates);
+  json+=",\"acceptedHours\":"+number(b.acceptedHours,2);
+  json+=",\"halfLifeDays\":3,\"lossPerMinute\":"+number(b.lossPerMinute);
+  json+=",\"heatCPerMinute\":"+number(b.heatCPerMinute);
+  json+=",\"driftCPerMinuteAt22C\":"+number(b.driftCPerMinute);
+  json+=",\"forecast5MinHeaterOffC\":"+number(valid ? thermal.baseline.predictC(control.temperature,false):NAN);
+  json+=",\"forecast5MinHeaterOnC\":"+number(valid ? thermal.baseline.predictC(control.temperature,true):NAN);
+  json+=",\"skippedIntervalsThisBoot\":"+String(thermal.baselineSkipped);
+  json+=",\"quarantineSecondsRemaining\":"+String((uint32_t)thermal.baselineQuarantineLeft*30U);
+  json+=",\"savedUpdates\":"+String(thermalSavedUpdates)+"}}";
+  return json;
+}
+
 void status() {
   String json="{\"temperature\":";
   json+=std::isfinite(control.temperature) ? String(control.temperature,2) : "null";
@@ -94,7 +177,8 @@ void status() {
   json+=",\"fault\":\""+String(faultName())+"\"";
   json+=",\"lockoutSeconds\":"+String((control.remaining(millis())+999)/1000);
   json+=",\"sampleAgeMs\":"+String(uint32_t(millis()-lastSample));
-  json+=",\"displayAwake\":"+String(PokemonDisplay::awake() ? "true" : "false")+"}";
+  json+=",\"displayAwake\":"+String(PokemonDisplay::awake() ? "true" : "false");
+  json+=",\"thermal\":"+thermalJson()+"}";
   server.sendHeader("Cache-Control","no-store");
   server.send(200,"application/json",json);
 }
@@ -169,6 +253,11 @@ void setupApi() {
   const char *headers[]={"X-Control-Key"};
   server.collectHeaders(headers,1);
   server.on("/api/status",HTTP_GET,[] { if (authenticated()) status(); });
+  server.on("/api/thermal",HTTP_GET,[] {
+    if (!authenticated()) return;
+    server.sendHeader("Cache-Control","no-store");
+    server.send(200,"application/json",thermalJson());
+  });
   server.on("/api/settings",HTTP_POST,settings);
   server.on("/api/off",HTTP_POST,[] {
     if (!authenticated()) return;
@@ -179,6 +268,7 @@ void setupApi() {
   server.on("/api/reset",HTTP_POST,[] {
     if (!authenticated()) return;
     control.sample(readTemperatureC()); lastSample=millis();
+    learnThermal();
     if (!control.clearFault()) {
       server.send(409,"application/json","{\"error\":\"Fault still present\"}"); return;
     }
@@ -203,6 +293,7 @@ void thermostatSetup() {
   moveSwitch(false);
 
   if (!prefs.begin("thermostat",false)) Serial.println("Preferences unavailable; settings may not persist.");
+  loadThermal();
   control.setTarget(prefs.getFloat("target",24.5f));
   savedTarget=control.target;
   key=prefs.getString("key","");
@@ -241,5 +332,6 @@ void thermostatLoop() {
   // A request may change the desired output. Service before each short LCD tile.
   serviceServoAndSensor();
   PokemonDisplay::service(control,moving,millis());
+  saveThermalIfDue();
   delay(1);
 }

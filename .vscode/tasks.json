@@ -1,0 +1,21 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Compile ThermostatPokemon for ESP32",
+			"type": "shell",
+			"command": "${env:LOCALAPPDATA}\\Programs\\Arduino IDE\\resources\\app\\lib\\backend\\resources\\arduino-cli.exe",
+			"args": [
+				"compile",
+				"--fqbn",
+				"esp32:esp32:esp32:PartitionScheme=huge_app",
+				"--libraries",
+				"${env:USERPROFILE}\\Documents\\Arduino\\libraries",
+				"ThermostatPokemon"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

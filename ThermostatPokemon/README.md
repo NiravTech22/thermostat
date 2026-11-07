@@ -10,14 +10,14 @@ The supplied servo thermostat, `Control.h`, Wi-Fi access-point API, mechanical d
 | Servo signal | GPIO18 — unchanged |
 | Potentiometer center terminal / wiper | **GPIO32** |
 | Potentiometer outer terminals | **3.3 V and GND**, never 5 V |
-| LCD BLK / backlight control | **GPIO14** |
+| LCD BLK / backlight control | **GPIO15** |
 | LCD reset | GPIO4 |
 | LCD DC / CS | GPIO2 / GPIO5 |
 | LCD SCK / MOSI | GPIO19 / GPIO23 |
 
 A 10 kΩ linear potentiometer is suitable. Reversing its outer terminals reverses the turning direction; alternatively change `Board::reversePot` in `BoardConfig.h`.
 
-Your pasted code used GPIO4 both for the potentiometer and LCD reset, and defined the backlight twice (15 and 14). This project resolves those conflicts: pot on 32, reset on 4, backlight on 14. If your backlight is physically still on GPIO15, change the single `Board::backlight` setting to 15 instead of moving that wire. It must be connected to the controllable BLK input for the timeout to work. Keep your existing separate servo power and common ground arrangement.
+The potentiometer uses GPIO32, LCD reset uses GPIO4, and the backlight uses GPIO15 to match your wiring. The backlight must be connected to the controllable BLK input for the timeout to work. Keep your existing separate servo power and common ground arrangement. GPIO15 is a classic ESP32 strapping pin; verify the board still boots with the LCD connected, and disconnect BL during upload if it interferes with booting.
 
 GPIO32 is ADC1 on the classic ESP32 and can be read while Wi-Fi runs. GPIO4 is ADC2 and conflicts with Wi-Fi ADC use, in addition to the reset-pin conflict. See [Espressif's ESP32 GPIO documentation](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html).
 
@@ -82,7 +82,7 @@ Serial Monitor at 115200 baud reports SSID and actual AP address. An existing sa
 4. Confirm the potentiometer and backlight wiring above; select your classic ESP32 board and port; compile and upload.
 5. At startup, check that the LCD shows the restored target and OFF state. Turn the dial to set a target, and stop turning for five seconds to check sleep. Turn it again to wake.
 
-No Python, SD card, PSRAM, asset downloads or additional font library is required to upload/run. Pixel/glyph assets occupy about 548 KiB of flash, in addition to Wi-Fi, application and library code. Use an application partition that fits the binary reported by Arduino IDE. If the default partition is too small on a 4 MB ESP32, choose a larger application partition suitable for your board; no OTA updater is implemented here.
+No Python, SD card, PSRAM, asset downloads or additional font library is required to upload/run. Pixel/glyph assets occupy about 548 KiB of flash, in addition to Wi-Fi, application and library code. The default 4 MB ESP32 partition has only a 1.25 MiB app slot and is too small for this sketch. In Arduino IDE, select **Tools > Partition Scheme > Huge APP (3 MB No OTA/1 MB SPIFFS)**; no OTA updater is implemented here. The project build task uses the matching `PartitionScheme=huge_app` option.
 
 If `Arduino_GC9B72.h` is missing, restore your existing custom driver. It is not bundled. Do not substitute a GC9A01 driver.
 
