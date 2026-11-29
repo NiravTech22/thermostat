@@ -2,13 +2,6 @@
 
 An ESP32 thermostat that reads temperature with an NTC thermistor, flips a heater breaker switch with a servo, and shows its readings on a 360x360 round LCD.
 
-Wiring Diagram: 
-
-<a href="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f">
-  <img width="450" alt="ESP32 thermostat wiring diagram" src="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f" />
-</a>
-
-
 Some recent additions:
 - Adaptive RLS => Learns heating/cooling rates every 30 seconds and accelerates learning after sustained unexpected changes.
 - Parallel linear regression => Learns everyday thermal defaults using a three-day data half-life, saved across reboots.
@@ -49,6 +42,17 @@ Diagnostics	Reports => both models and five-minute forecasts through Serial and 
 | Servo | Power | External 5-6V supply (ground shared with ESP32) |
 | Thermistor divider | Midpoint | GPIO34 (3V3 → 10 kΩ → GPIO34 → 30 kΩ NTC → GND) |
 | Potentiometer | Wiper | GPIO32 (outer legs to 3V3 and GND) |
+
+
+
+(simplified) Wiring Diagram: 
+
+<a href="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f">
+  <img width="450" alt="ESP32 thermostat wiring diagram" src="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f" />
+</a>
+
+
+
 
 ## Display Design
 
