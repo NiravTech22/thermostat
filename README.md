@@ -1,7 +1,7 @@
 # ESP32 Servo Thermostat
 <img width="450" alt="IMG_9269 (1)" src="https://github.com/user-attachments/assets/d575af45-a7bf-46a3-815b-7e9ce5f16935" />
 
-An ESP32 thermostat that reads temperature with an NTC thermistor, flips a heater breaker switch with a servo, and shows its readings on a 360x360 round LCD.
+An ESP32 thermostat that reads temperature with an NTC thermistor, allowing for integration with existing outdated heating elements. Allows for addition of wireless connection with an NFC module, letting you set the temperature to your desired comfort temperature from anywhere. Shows its readings on a 360x360 round LCD.
 
 Some recent additions:
 - Adaptive RLS => Learns heating/cooling rates every 30 seconds and accelerates learning after sustained unexpected changes.
