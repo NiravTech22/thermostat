@@ -4,8 +4,9 @@ An ESP32 thermostat that reads temperature with an NTC thermistor, flips a heate
 
 Wiring Diagram: 
 
-<img width="1292" height="1551" alt="image" src="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f" />
-
+<a href="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f">
+  <img width="450" alt="ESP32 thermostat wiring diagram" src="https://github.com/user-attachments/assets/4dab2d62-95bb-4f80-b40c-e7723217ac9f" />
+</a>
 
 
 Some recent additions:
