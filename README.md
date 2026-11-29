@@ -41,7 +41,7 @@ Diagnostics	Reports => both models and five-minute forecasts through Serial and 
 | Servo | Signal | GPIO18 |
 | Servo | Power | External 5-6V supply (ground shared with ESP32) |
 | Thermistor divider | Midpoint | GPIO34 (3V3 → 10 kΩ → GPIO34 → 30 kΩ NTC → GND) |
-| Potentiometer | Wiper | GPIO32 (outer legs to 3V3 and GND) |
+| Potentiometer | Wiper | GPIO35 (outer legs to 3V3 and GND) |
 
 
 
