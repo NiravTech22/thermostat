@@ -1,5 +1,5 @@
 # ESP32 Servo Thermostat
-<img width="5712" height="4284" alt="IMG_9271" src="https://github.com/user-attachments/assets/bbf2dd4d-583c-4e9f-a916-1ad50ede9e94" />
+<img width="450" alt="IMG_9271" src="https://github.com/user-attachments/assets/bbf2dd4d-583c-4e9f-a916-1ad50ede9e94" />
 An ESP32 thermostat that reads temperature with an NTC thermistor, flips a heater breaker switch with a servo, and shows its readings on a 360x360 round LCD.
 
 Some recent additions:
